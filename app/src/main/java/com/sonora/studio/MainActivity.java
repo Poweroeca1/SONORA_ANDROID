@@ -19,6 +19,9 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(9, 11, 14);
@@ -124,14 +127,13 @@ public class MainActivity extends Activity {
         root.addView(nav);
 
         // Android 15/16 edge-to-edge: reserve status/navigation bar space.
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            int topInset = insets.getSystemWindowInsetTop();
-            int bottomInset = insets.getSystemWindowInsetBottom();
-            header.setPadding(dp(22), dp(12) + topInset, dp(22), dp(12));
-            nav.setPadding(dp(8), dp(8), dp(8), dp(8) + bottomInset);
-            return insets;
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            header.setPadding(dp(22), dp(12) + systemBars.top, dp(22), dp(12));
+            nav.setPadding(dp(8), dp(8), dp(8), dp(8) + systemBars.bottom);
+            return windowInsets;
         });
-        root.requestApplyInsets();
+        ViewCompat.requestApplyInsets(root);
     }
 
     private void pageIntro(String eyebrow, String title, String subtitle) {
