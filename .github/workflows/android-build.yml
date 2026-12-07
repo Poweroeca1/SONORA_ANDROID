@@ -36,6 +36,11 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Install SONORA background image resource
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 --decode app/src/main/assets/sonora_studio_bg.jpg.base64 > app/src/main/res/drawable-nodpi/sonora_studio_bg.jpg
+
       - name: Verify and build native Android project
         run: gradle --no-daemon testDebugUnitTest assembleDebug
 
