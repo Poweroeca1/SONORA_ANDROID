@@ -6,6 +6,8 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -76,8 +78,18 @@ public class MainActivity extends Activity {
 
     private void setup(String active) {
         root = vertical();
-        root.setBackgroundColor(BG);
-        setContentView(root);
+        root.setBackgroundColor(Color.TRANSPARENT);
+
+        FrameLayout screen = new FrameLayout(this);
+        ImageView studioBackground = new ImageView(this);
+        studioBackground.setImageResource(R.drawable.sonora_studio_bg);
+        studioBackground.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        screen.addView(studioBackground, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackgroundColor(0x66070A0D);
+        screen.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(screen);
 
         LinearLayout header = horizontal();
         header.setPadding(dp(22), dp(12), dp(22), dp(12));
@@ -91,13 +103,14 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         content = vertical();
-        content.setPadding(dp(20), dp(12), dp(20), dp(24));
+        content.setPadding(dp(20), dp(12), dp(20), dp(40));
+        scroll.setClipToPadding(false);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout nav = horizontal();
         nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        nav.setBackgroundColor(Color.rgb(14, 17, 21));
+        nav.setBackgroundColor(0xE6101318);
         String[] names = {"⌂  Home", "♫  Music", "▣  Video", "▤  Library"};
         Runnable[] actions = {this::showHome, this::showMusic, this::showVideo, this::showLibrary};
         for (int i = 0; i < names.length; i++) {
@@ -109,6 +122,16 @@ public class MainActivity extends Activity {
             item.setOnClickListener(v -> actions[index].run());
         }
         root.addView(nav);
+
+        // Android 15/16 edge-to-edge: reserve status/navigation bar space.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int topInset = insets.getSystemWindowInsetTop();
+            int bottomInset = insets.getSystemWindowInsetBottom();
+            header.setPadding(dp(22), dp(12) + topInset, dp(22), dp(12));
+            nav.setPadding(dp(8), dp(8), dp(8), dp(8) + bottomInset);
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     private void pageIntro(String eyebrow, String title, String subtitle) {
