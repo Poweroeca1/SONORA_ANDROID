@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -33,6 +34,8 @@ public class MainActivity extends Activity {
     private LinearLayout root, content;
     private int selectedImages = 0;
     private Uri selectedAudio;
+    private Uri selectedVoiceSample;
+    private boolean voicePermissionConfirmed;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -264,8 +267,23 @@ public class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar s) {}
         });
         gap(content, 16);
-        section("Voice profile", "Saját hangprofil csak megfelelő engedéllyel használható.");
-        content.addView(label("Default vocal  •  Saját hangprofil később", 13, MUTED, false));
+        section("Voice profile", "Saját hangprofil csak a saját vagy engedéllyel használt hanggal készülhet.");
+        content.addView(label("Default vocal  •  Rap / singing profile planned", 13, MUTED, false));
+        gap(content, 8);
+        CheckBox consent = new CheckBox(this);
+        consent.setText("Megerősítem, hogy a hangminta az enyém, vagy rendelkezem a tulajdonos kifejezett engedélyével.");
+        consent.setTextColor(WHITE);
+        consent.setTextSize(12);
+        consent.setButtonTintList(ColorStateList.valueOf(GOLD));
+        consent.setChecked(voicePermissionConfirmed);
+        consent.setOnCheckedChangeListener((button, checked) -> voicePermissionConfirmed = checked);
+        content.addView(consent);
+        gap(content, 8);
+        primaryButton("HANGMINTA KIVÁLASZTÁSA", this::pickVoiceSample);
+        if (selectedVoiceSample != null) {
+            gap(content, 6);
+            content.addView(label("Hangminta kiválasztva – még nincs feltöltve vagy tanítva", 12, GOLD, true));
+        }
         gap(content, 20);
         primaryButton("GENERÁLÁS  •  MOTOR INTEGRÁCIÓ ALATT", () -> Toast.makeText(this, "A zene-generáló motor még nincs csatlakoztatva.", Toast.LENGTH_LONG).show());
         gap(content, 10);
@@ -274,6 +292,13 @@ public class MainActivity extends Activity {
             gap(content, 8);
             content.addView(label("Hangfájl kiválasztva", 12, GOLD, true));
         }
+    }
+
+    private void pickVoiceSample() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("audio/*");
+        try { startActivityForResult(Intent.createChooser(intent, "Saját / engedélyezett hangminta kiválasztása"), 23); }
+        catch (Exception ex) { Toast.makeText(this, "A fájlválasztó nem nyitható meg.", Toast.LENGTH_SHORT).show(); }
     }
 
     private void pickAudio() {
@@ -336,6 +361,9 @@ public class MainActivity extends Activity {
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == 21 && data.getData() != null) {
             selectedAudio = data.getData();
+            showMusic();
+        } else if (requestCode == 23 && data.getData() != null) {
+            selectedVoiceSample = data.getData();
             showMusic();
         } else if (requestCode == 22) {
             if (data.getClipData() != null) selectedImages = Math.min(30, data.getClipData().getItemCount());
