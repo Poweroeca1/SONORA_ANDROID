@@ -1,56 +1,27 @@
-# Android Music Engine client integration
+# Android Music Engine integration
 
-The repository's Android source is currently stored inside `SONORA_Android.zip`; the latest user-provided ZIP contains only an APK. This client is therefore supplied as a drop-in source file, but it has not yet been wired into the app's Activity or built as an APK.
+The original Android project is stored in `SONORA_Android.zip`. Its source has been inspected directly from the repository. The integration patch is kept in this directory and the Android CI workflow overlays it onto the extracted project before building.
 
-## 1. Add the client
+## Implemented in the integration patch
 
-Copy `MusicApiClient.java` into the app's Java source package `com.sonora.studio`.
+- Replaces the old placeholder music-generation notice with a real API call through `MusicApiClient`.
+- Adds a configurable HTTPS backend URL field; no server URL or secret is hard-coded into the APK.
+- Adds 15- and 30-second generation choices, matching the current backend prototype limit.
+- Sends the prompt and selected genre to `POST /api/music/generate`.
+- Validates the returned WAV response in the API client.
+- Saves generated WAV audio to the Android music library on Android 10+, or app-specific Music storage on Android 8–9.
+- Adds in-app playback for generated or selected audio.
+- Updates the visible app branding to ZORNG AI STUDIO in the build overlay.
 
-## 2. Add network permission
+## Build and verification
 
-In `app/src/main/AndroidManifest.xml`, directly under the `<manifest>` element:
+The workflow `.github/workflows/android-music-engine-build.yml` extracts the original project, overlays `patches/MainActivity.java` and `MusicApiClient.java`, updates the app label, and builds a debug APK.
 
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-```
+A successful CI build and a physical-device generation test are still required before calling the Android integration complete.
 
-Use a deployed HTTPS backend URL. Do not enable cleartext traffic in production.
+## Current limitations
 
-## 3. Call the API
-
-```java
-MusicApiClient musicClient =
-    new MusicApiClient("https://YOUR-DEPLOYED-HOST");
-
-musicClient.generate(
-    "Aggressive Hungarian trap beat, deep 808 bass, dark synths",
-    15,
-    "trap",
-    "energetic",
-    true,
-    new MusicApiClient.Callback() {
-        @Override public void onSuccess(byte[] wavAudio) {
-            // Save wavAudio using MediaStore or app-specific storage,
-            // then refresh the Finished Songs library.
-        }
-
-        @Override public void onError(String message) {
-            // Show message in the UI.
-        }
-    }
-);
-```
-
-Call `musicClient.shutdown()` when the owning screen/application lifecycle ends.
-
-## 4. Important current limits
-
-- API request duration: 1–30 seconds.
-- The backend must be deployed and reachable via HTTPS.
-- The model must successfully load and produce a WAV before the Android flow can be accepted.
-- The default MusicGen model is not cleared for commercial use; resolve model licensing before monetization.
-- No end-to-end Android test has been performed yet.
-
-## 5. Acceptance test
-
-A developer must integrate the client into the actual Activity, build/install the APK, generate a prompt from a physical Android device, play the resulting WAV, and confirm it appears in the saved-song library. Until then, this is integration code, not a completed feature.
+- The backend has not yet been deployed to a public HTTPS host, so the app's server URL field must be configured after deployment.
+- The prototype generates at most 30 seconds per request.
+- The default MusicGen model has non-commercial licensing restrictions; resolve licensing or choose a commercially suitable model before monetization.
+- Video generation, voice generation, and lip sync remain out of scope until Music Engine is verified.
