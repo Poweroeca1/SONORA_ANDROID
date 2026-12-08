@@ -14,7 +14,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from scipy.io.wavfile import write as write_wav
-from transformers import AutoProcessor, MusicgenForConditionalGeneration
 
 APP_NAME = "ZORNG AI STUDIO API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
@@ -54,6 +53,9 @@ def get_model():
         if _model is None:
             try:
                 device = "cuda" if torch.cuda.is_available() else "cpu"
+                # Import the heavyweight model runtime only when inference is requested.
+                from transformers import AutoProcessor, MusicgenForConditionalGeneration
+
                 _processor = AutoProcessor.from_pretrained(MODEL_ID)
                 _model = MusicgenForConditionalGeneration.from_pretrained(MODEL_ID)
                 _model.to(device)
