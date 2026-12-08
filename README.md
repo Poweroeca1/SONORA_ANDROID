@@ -1,13 +1,13 @@
-# SONORA AI Studio
+# ZORNG AI STUDIO
 
-SONORA is a native Android music and lyric-video studio concept. The plan is to provide:
+ZORNG AI STUDIO is a native Android music and lyric-video studio concept. The plan is to provide:
 - Music prompt composer with real server-side generation
 - Local audio/image import and saved projects
 - Lyric-video timeline with text overlays and scene ordering
 - Video export capped at 300 seconds (5 minutes)
 - Multilingual interface and dark, premium music-studio visual design
 
-## Current status (honest)
+## Current status (honest)\n\nThe repository has a prototype backend only. The Android app is not yet wired to it, and no live generation test has been completed.
 
 - The original Android project is packaged in `SONORA_Android.zip`.
 - A first FastAPI music-backend prototype is now in `backend/`. It exposes `GET /health` and `POST /api/music/generate`, using the Hugging Face Transformers MusicGen model by default.
