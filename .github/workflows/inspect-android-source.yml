@@ -1,0 +1,39 @@
+name: Inspect bundled Android source
+
+on:
+  push:
+    branches:
+      - "feature/zorng-music-engine-integration"
+    paths:
+      - ".github/workflows/inspect-android-source.yml"
+      - "SONORA_Android.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect Android source
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q SONORA_Android.zip -d /tmp/zorng-source
+          echo "=== SOURCE TREE ==="
+          find /tmp/zorng-source -maxdepth 6 -type f | sort | head -150
+          echo "=== MAIN ACTIVITY ==="
+          ACTIVITY="$(find /tmp/zorng-source -name MainActivity.java -o -name MainActivity.kt | head -1)"
+          if [ -z "$ACTIVITY" ]; then
+            echo "MainActivity source not found"
+            exit 1
+          fi
+          echo "PATH=$ACTIVITY"
+          sed -n '1,300p' "$ACTIVITY"
+          echo "=== MANIFEST ==="
+          MANIFEST="$(find /tmp/zorng-source -path '*/src/main/AndroidManifest.xml' | head -1)"
+          if [ -n "$MANIFEST" ]; then sed -n '1,220p' "$MANIFEST"; fi
+          echo "=== APP GRADLE ==="
+          GRADLE="$(find /tmp/zorng-source -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' | head -1)"
+          if [ -n "$GRADLE" ]; then sed -n '1,240p' "$GRADLE"; fi
