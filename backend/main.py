@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from scipy.io.wavfile import write as write_wav
 from transformers import AutoProcessor, MusicgenForConditionalGeneration
 
-APP_NAME = "SONORA AI Studio API"
+APP_NAME = "ZORNG AI STUDIO API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
 MAX_SECONDS = int(os.getenv("SONORA_MAX_GENERATION_SECONDS", "30"))
 
@@ -97,9 +97,9 @@ def generate_music(request: MusicRequest):
         write_wav(output, sample_rate, pcm)
         output.seek(0)
         headers = {
-            "Content-Disposition": 'attachment; filename="sonora-generated.wav"',
-            "X-SONORA-Model": MODEL_ID,
-            "X-SONORA-Duration-Limit": str(seconds),
+            "Content-Disposition": 'attachment; filename="zorng-generated.wav"',
+            "X-ZORNG-Model": MODEL_ID,
+            "X-ZORNG-Duration-Limit": str(seconds),
         }
         return StreamingResponse(output, media_type="audio/wav", headers=headers)
     except RuntimeError as exc:
