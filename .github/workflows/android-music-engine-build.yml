@@ -1,0 +1,58 @@
+name: Android Music Engine integration build
+
+on:
+  push:
+    branches:
+      - "feature/zorng-music-engine-integration"
+    paths:
+      - "android-integration/**"
+      - ".github/workflows/android-music-engine-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Build patched Android app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Extract original Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q SONORA_Android.zip -d "$RUNNER_TEMP/zorng"
+          PROJECT="$RUNNER_TEMP/zorng/SONORA_Android"
+          PACKAGE="$PROJECT/app/src/main/java/com/sonora/studio"
+          mkdir -p "$PACKAGE"
+          cp android-integration/patches/MainActivity.java "$PACKAGE/MainActivity.java"
+          cp android-integration/MusicApiClient.java "$PACKAGE/MusicApiClient.java"
+          sed -i 's/android:label="SONORA AI Studio"/android:label="ZORNG AI STUDIO"/' "$PROJECT/app/src/main/AndroidManifest.xml"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          echo "=== ROOT BUILD ==="
+          sed -n '1,200p' "$PROJECT/build.gradle"
+          echo "=== SETTINGS ==="
+          sed -n '1,160p' "$PROJECT/settings.gradle"
+          echo "=== APP BUILD ==="
+          sed -n '1,200p' "$PROJECT/app/build.gradle"
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle -p "$PROJECT" :app:assembleDebug --no-daemon --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zorng-ai-studio-music-engine-debug
+          path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
