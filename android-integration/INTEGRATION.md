@@ -1,24 +1,24 @@
 # Android Music Engine integration
 
-The original Android project is stored in `SONORA_Android.zip`. The build workflow extracts that project and preserves its existing `MainActivity.java`, layouts, navigation, and manifest declarations.
+The original Android project is stored in `SONORA_Android.zip`. CI extracts it and applies the maintained integration patch to the actual `com.sonora.studio` package.
 
-## Current safe integration state
+## Current integration
 
-- The workflow adds `MusicApiClient.java` as a helper class.
-- It does **not** overwrite the original `MainActivity.java`.
-- Before building, CI records the original activity's SHA-256 and verifies it is unchanged after adding the helper.
-- CI also checks that the original launcher activity remains declared in the manifest.
-- The API client requires an HTTPS backend URL and does not embed provider secrets in the APK.
+- `MusicJobApiClient.java` submits full-song jobs, polls their status, downloads the finished WAV, and validates the audio header.
+- `MainActivity.java` retains the existing music/video project controls and adds lyrics input, a 10-second–5-minute song-length control, instrumental mode, an HTTPS backend URL field, and a full-song generation action.
+- Generated WAV files are saved into the Android MediaStore under `Music/SONORA AI Studio` on Android 10+, or the app-specific Music folder on Android 8–9.
+- The backend URL is stored locally as a preference. No ACE-Step provider API key is embedded in the APK.
+- CI checks that the original video section and project-preparation action remain present, then compiles the patched project and uploads an APK artifact plus a source snapshot.
 
-## Not yet connected to the original interface
+## Backend requirements
 
-The previous integration attempt replaced the original activity with a standalone prototype screen. That was incorrect and has been removed from the build workflow. The helper is now staged without a user-facing entry point. The next integration step must add a Music Engine entry to the original SONORA navigation without replacing its existing screens; this requires a verified edit to the original UI source.
+The Android app needs a deployed SONORA backend reachable through public HTTPS. The backend must be configured with `SONORA_MUSIC_PROVIDER=ace_step` and `SONORA_ACE_STEP_URL`; the ACE-Step server and model weights run separately on suitable GPU infrastructure. If the ACE-Step server requires authentication, configure `SONORA_ACE_STEP_API_KEY` on the backend only.
 
-## Current engine limits
+## Current limits
 
-- Backend deployment to a public HTTPS host is not complete.
-- The prototype supports at most 30 seconds per request.
-- The default MusicGen model has non-commercial licensing restrictions; resolve licensing or choose a commercially suitable model before monetization.
-- Video generation, voice generation, and lip sync are not yet integrated or verified.
+- No live ACE-Step server has been provisioned or connected yet, so live song generation has not been end-to-end tested.
+- Backend job metadata is currently in process memory; durable database and object storage are required before production.
+- The legacy MusicGen clip endpoint remains separate and limited to 30 seconds.
+- Video generation, voice/persona features, stem editing, and lip sync are not yet integrated or verified.
 
-A successful Android CI build proves compilation and preservation checks only. It does not prove that remote music generation works on a physical device.
+A successful Android CI build proves source integration and compilation only. It does not prove that remote music generation works on a physical device.
