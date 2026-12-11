@@ -242,7 +242,9 @@ public class MainActivity extends Activity {
                     }
                 }
             } catch (Exception e) {
-                statusLabel.setText("A SONORA zenetár betöltése nem sikerült: " + e.getMessage());
+                if (statusLabel != null) {
+                    statusLabel.setText("A SONORA zenetár betöltése nem sikerült: " + e.getMessage());
+                }
             }
         } else {
             File directory = new File(getExternalFilesDir(Environment.DIRECTORY_MUSIC), "SONORA AI Studio");
