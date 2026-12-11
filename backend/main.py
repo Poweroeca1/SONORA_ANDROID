@@ -1,12 +1,11 @@
 """SONORA music-generation API prototype.
 
 The model is loaded only when the first generation request arrives.
-This is an initial server-side engine; the Android app still needs to be wired to this API.
+The Android app still needs to be wired to this API.
 """
 import io
 import os
 import threading
-from typing import Literal
 
 import numpy as np
 import torch
@@ -15,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from scipy.io.wavfile import write as write_wav
 
-APP_NAME = "ZORNG AI STUDIO API"
+APP_NAME = "SONORA AI Studio API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
 MAX_SECONDS = int(os.getenv("SONORA_MAX_GENERATION_SECONDS", "30"))
 
@@ -53,7 +52,6 @@ def get_model():
         if _model is None:
             try:
                 device = "cuda" if torch.cuda.is_available() else "cpu"
-                # Import the heavyweight model runtime only when inference is requested.
                 from transformers import AutoProcessor, MusicgenForConditionalGeneration
 
                 _processor = AutoProcessor.from_pretrained(MODEL_ID)
@@ -82,7 +80,6 @@ def generate_music(request: MusicRequest):
         inputs = processor(text=[prompt], padding=True, return_tensors="pt")
         device = next(model.parameters()).device
         inputs = {key: value.to(device) for key, value in inputs.items()}
-        # MusicGen's sampling rate is supplied by the model config.
         sample_rate = int(model.config.audio_encoder.sampling_rate)
         max_new_tokens = max(1, int(seconds * 50))
         with torch.inference_mode():
@@ -99,9 +96,9 @@ def generate_music(request: MusicRequest):
         write_wav(output, sample_rate, pcm)
         output.seek(0)
         headers = {
-            "Content-Disposition": 'attachment; filename="zorng-generated.wav"',
-            "X-ZORNG-Model": MODEL_ID,
-            "X-ZORNG-Duration-Limit": str(seconds),
+            "Content-Disposition": 'attachment; filename="sonora-generated.wav"',
+            "X-SONORA-Model": MODEL_ID,
+            "X-SONORA-Duration-Limit": str(seconds),
         }
         return StreamingResponse(output, media_type="audio/wav", headers=headers)
     except RuntimeError as exc:
