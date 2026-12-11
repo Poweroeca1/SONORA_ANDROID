@@ -49,6 +49,19 @@ jobs:
           sed -n '1,160p' "$PROJECT/settings.gradle"
           echo "=== APP BUILD ==="
           sed -n '1,200p' "$PROJECT/app/build.gradle"
+      - name: Package original Android source for targeted UI integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sonora"
+          zip -qr "$RUNNER_TEMP/sonora-android-source.zip" SONORA_Android
+      - name: Upload original Android source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonora-android-source-snapshot
+          path: ${{ runner.temp }}/sonora-android-source.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
