@@ -16,7 +16,6 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
-from scipy.io.wavfile import write as write_wav
 
 APP_NAME = "SONORA AI Studio API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
