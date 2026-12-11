@@ -2,6 +2,8 @@ package com.sonora.studio;
 
 import android.app.Activity;
 import android.content.ContentValues;
+import android.content.ContentUris;
+import android.database.Cursor;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -26,7 +28,7 @@ public class MainActivity extends Activity {
     private static final int MAX_SECONDS = 300;
     private final ArrayList<Uri> imageUris = new ArrayList<>();
     private Uri audioUri;
-    private LinearLayout root, imageList;
+    private LinearLayout root, imageList, songLibrary;
     private EditText titleInput, musicPrompt, lyricInput, visualPrompt, backendUrlInput;
     private TextView audioLabel, imagesLabel, lengthLabel, statusLabel;
     private SeekBar lengthSeek;
@@ -85,7 +87,13 @@ public class MainActivity extends Activity {
         root.addView(chooseAudio);
         chooseAudio.setOnClickListener(v -> pickAudio());
 
-        section("02  ·  ANIMÁLT VIDEÓ");
+        section("02  ·  SONORA ZENETÁR");
+        songLibrary = new LinearLayout(this);
+        songLibrary.setOrientation(LinearLayout.VERTICAL);
+        root.addView(songLibrary);
+        refreshSongLibrary();
+
+        section("03  ·  ANIMÁLT VIDEÓ");
         visualPrompt = edit("Videóötlet: füstből előtűnő felirat, városi éjszaka, filmszerű fények…", true);
         root.addView(visualPrompt);
         styleSpinner = spinner(new String[]{"Neon Trap", "Reggaeton Club", "Cinematic", "Smoke & Fire", "Anime Motion", "Dreamwave", "Minimal Lyric Video"});
@@ -99,7 +107,7 @@ public class MainActivity extends Activity {
         imageList.setOrientation(LinearLayout.VERTICAL);
         root.addView(imageList);
 
-        section("03  ·  KLIP HOSSZA");
+        section("04  ·  KLIP HOSSZA");
         lengthLabel = text("Maximális hossz: 5:00 perc", 16, true, 0xFFCD8BFF);
         root.addView(lengthLabel);
         lengthSeek = new SeekBar(this);
@@ -116,7 +124,7 @@ public class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar s) {}
         });
 
-        section("04  ·  KIMENET");
+        section("05  ·  KIMENET");
         statusLabel = text("A Music Engine kapcsolódásra vár. Add meg a telepített HTTPS szerver címét.", 13, false, 0xFFFFD38C);
         root.addView(statusLabel);
         Button makeVideo = button("KLIP PROJEKT ELŐKÉSZÍTÉSE");
@@ -155,6 +163,7 @@ public class MainActivity extends Activity {
                 try {
                     audioUri = saveGeneratedAudio(wavAudio);
                     audioLabel.setText("Elkészült hangfájl: " + audioUri.getLastPathSegment());
+                    refreshSongLibrary();
                     statusLabel.setText("A zene elkészült és el lett mentve a telefonra.");
                 } catch (Exception e) {
                     statusLabel.setText("A zene megérkezett, de a mentés nem sikerült: " + e.getMessage());
@@ -202,6 +211,72 @@ public class MainActivity extends Activity {
         File file = new File(musicDir, fileName);
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(audio); }
         return Uri.fromFile(file);
+    }
+
+    private void refreshSongLibrary() {
+        if (songLibrary == null) return;
+        songLibrary.removeAllViews();
+        int count = 0;
+        if (Build.VERSION.SDK_INT >= 29) {
+            String relativePath = Environment.DIRECTORY_MUSIC + "/SONORA AI Studio/";
+            String[] projection = {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DISPLAY_NAME
+            };
+            try (Cursor cursor = getContentResolver().query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    projection,
+                    MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                    new String[]{relativePath},
+                    MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
+                if (cursor != null) {
+                    int idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
+                    int nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME);
+                    while (cursor.moveToNext()) {
+                        long id = cursor.getLong(idColumn);
+                        String name = cursor.getString(nameColumn);
+                        Uri uri = ContentUris.withAppendedId(
+                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+                        addSongRow(name, uri);
+                        count++;
+                    }
+                }
+            } catch (Exception e) {
+                statusLabel.setText("A SONORA zenetár betöltése nem sikerült: " + e.getMessage());
+            }
+        } else {
+            File directory = new File(getExternalFilesDir(Environment.DIRECTORY_MUSIC), "SONORA AI Studio");
+            File[] files = directory.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".wav"));
+            if (files != null) {
+                java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                for (File file : files) {
+                    addSongRow(file.getName(), Uri.fromFile(file));
+                    count++;
+                }
+            }
+        }
+        if (count == 0) {
+            songLibrary.addView(text("Még nincs mentett SONORA zenéd.", 13, false, 0xFF9490A7));
+        }
+    }
+
+    private void addSongRow(String name, Uri uri) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(3), dp(8), dp(3));
+        TextView title = text(name, 12, false, Color.WHITE);
+        title.setMaxLines(2);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        Button play = new Button(this);
+        play.setText("LEJÁTSZÁS");
+        play.setTextSize(10);
+        play.setOnClickListener(v -> {
+            audioUri = uri;
+            audioLabel.setText("Zenetárból kiválasztva: " + name);
+            playAudio();
+        });
+        row.addView(play, new LinearLayout.LayoutParams(-2, dp(44)));
+        songLibrary.addView(row);
     }
 
     private void playAudio() {
