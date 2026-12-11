@@ -20,26 +20,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q SONORA_Android.zip -d /tmp/zorng-source
+          unzip -q SONORA_Android.zip -d /tmp/sonora-source
           echo "=== SOURCE TREE ==="
-          find /tmp/zorng-source -maxdepth 6 -type f | sort | head -150
+          find /tmp/sonora-source -maxdepth 8 -type f | sort | head -250
           echo "=== MAIN ACTIVITY ==="
-          ACTIVITY="$(find /tmp/zorng-source -name MainActivity.java -o -name MainActivity.kt | head -1)"
+          ACTIVITY="$(find /tmp/sonora-source -name MainActivity.java -o -name MainActivity.kt | head -1)"
           if [ -z "$ACTIVITY" ]; then
             echo "MainActivity source not found"
             exit 1
           fi
           echo "PATH=$ACTIVITY"
-          sed -n '1,300p' "$ACTIVITY"
+          sed -n '1,360p' "$ACTIVITY"
           echo "=== MANIFEST ==="
-          MANIFEST="$(find /tmp/zorng-source -path '*/src/main/AndroidManifest.xml' | head -1)"
-          if [ -n "$MANIFEST" ]; then sed -n '1,220p' "$MANIFEST"; fi
-          echo "=== ROOT BUILD GRADLE ==="
-          ROOT_BUILD="$(find /tmp/zorng-source -maxdepth 3 -name build.gradle -o -name build.gradle.kts | head -1)"
-          if [ -n "$ROOT_BUILD" ]; then sed -n '1,240p' "$ROOT_BUILD"; fi
-          echo "=== SETTINGS GRADLE ==="
-          SETTINGS="$(find /tmp/zorng-source -maxdepth 3 -name settings.gradle -o -name settings.gradle.kts | head -1)"
-          if [ -n "$SETTINGS" ]; then sed -n '1,180p' "$SETTINGS"; fi
-          echo "=== APP GRADLE ==="
-          GRADLE="$(find /tmp/zorng-source -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' | head -1)"
-          if [ -n "$GRADLE" ]; then sed -n '1,240p' "$GRADLE"; fi
+          MANIFEST="$(find /tmp/sonora-source -path '*/src/main/AndroidManifest.xml' | head -1)"
+          if [ -n "$MANIFEST" ]; then sed -n '1,240p' "$MANIFEST"; fi
+          echo "=== GRADLE FILES ==="
+          find /tmp/sonora-source -maxdepth 5 \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -type f -print
+          echo "=== JAVA/KOTLIN SOURCE FILES ==="
+          find /tmp/sonora-source -type f \( -name '*.java' -o -name '*.kt' \) | sort | head -250
+      - name: Upload extracted Android project for source-level integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonora-android-source-inspection
+          path: /tmp/sonora-source/
+          if-no-files-found: error
+          retention-days: 7
