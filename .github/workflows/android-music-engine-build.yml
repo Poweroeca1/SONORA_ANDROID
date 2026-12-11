@@ -31,7 +31,7 @@ jobs:
           mkdir -p "$PACKAGE"
           cp android-integration/patches/MainActivity.java "$PACKAGE/MainActivity.java"
           cp android-integration/MusicApiClient.java "$PACKAGE/MusicApiClient.java"
-          sed -i 's/android:label="SONORA AI Studio"/android:label="ZORNG AI STUDIO"/' "$PROJECT/app/src/main/AndroidManifest.xml"
+          sed -i 's/android:label="[^"]*"/android:label="SONORA AI Studio"/' "$PROJECT/app/src/main/AndroidManifest.xml"
           echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
           echo "=== ROOT BUILD ==="
           sed -n '1,200p' "$PROJECT/build.gradle"
@@ -59,7 +59,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: zorng-ai-studio-music-engine-debug
+          name: sonora-ai-studio-music-engine-debug
           path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
