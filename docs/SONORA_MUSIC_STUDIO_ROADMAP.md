@@ -61,19 +61,34 @@ Make SONORA a mobile-first AI music studio where a user can start from a text id
 
 ## Current verified baseline and blockers
 
-- The existing backend currently exposes only `GET /health` and synchronous `POST /api/music/generate`.
-- Its current MusicGen prototype caps requests at 30 seconds; it is not a full-song Suno-class engine.
-- The model is loaded lazily and real model inference has not been verified on a deployed service.
-- The default `facebook/musicgen-small` model has non-commercial licensing restrictions; it is not suitable for a freemium commercial product without resolving rights or choosing a suitable alternative.
-- No section editor, continuation, covers, voice profiles, stem separation, timeline studio, persistent cloud library, or sharing workflow is currently verified.
-- The Android CI workflow now preserves the original `MainActivity.java` and adds only the API helper. The helper is not yet connected to a visible original-UI navigation entry.
-- A green Android build proves compilation and the preservation check only. It does not prove remote generation or physical-device behavior.
+### Completed in the current branch
+
+- ACE-Step 1.5 was selected as the first full-song provider candidate. Its official project repository is MIT-licensed; the model card describes commercial use, but checkpoint/dependency/data terms still need release review.
+- Added an ACE-Step adapter using its documented asynchronous `/release_task`, `/query_result`, and `/v1/audio` API.
+- Added SONORA job endpoints: `POST /api/music/jobs`, `GET /api/music/jobs/{job_id}`, and `GET /api/music/jobs/{job_id}/audio`.
+- Enforced the app's 10–300 second song duration range and added lyrics, language, BPM, key, time signature, and instrumental request fields.
+- Added automated API tests for provider configuration, job submission, duration validation, status/result mapping, and missing jobs.
+- Added Android full-song client support: submit job, poll status, download and validate WAV, then save to the Android music library.
+- Updated the original Android screen with lyrics, instrumental mode, a 10-second–5-minute song-length control, HTTPS backend URL setting, and full-song generation action. Existing video/project controls remain in the screen.
+- Android CI successfully compiled the integrated full-song branch and uploaded a debug APK.
+
+### Remaining blockers
+
+- The ACE-Step model server has not been provisioned or connected. The adapter has not been tested against live model inference.
+- The backend job registry is currently in process memory; jobs are lost on restart and not shared across multiple workers. Persistent database records and object storage are required before production.
+- The backend needs public HTTPS deployment and server-side configuration of `SONORA_MUSIC_PROVIDER=ace_step`, `SONORA_ACE_STEP_URL`, and optionally `SONORA_ACE_STEP_API_KEY`.
+- Backend test runs for the latest provider implementation are still being verified; do not mark the backend job API complete until CI is green.
+- Android compilation does not prove that a live song can be generated or saved on a physical device.
+- Video generation, stems, song editor, voice/persona, sharing/library sync, and lip sync remain unimplemented.
+- The legacy MusicGen `facebook/musicgen-small` weights remain CC-BY-NC and are not the monetized full-song provider.
 
 ## Acceptance criteria
 
-- Existing launcher screen, navigation, and layouts remain intact.
-- Each new screen is reachable from the original app navigation and follows its existing design system.
+- Existing launcher screen, navigation, and video/project controls remain intact.
+- The full-song job API passes automated tests and is connected to a deployed ACE-Step server.
 - Generation is asynchronous, recoverable after app restart, and reports meaningful progress/errors.
+- Android downloads the finished WAV and saves it to `Music/SONORA AI Studio`.
+- A full 2–5 minute Hungarian lyric generation is verified against a live provider on a physical Android device.
 - User assets are private by default and accessible only through authorized, expiring links.
 - Song edits create new versions; the source track is never silently overwritten.
 - All advertised capabilities have automated API tests and Android UI/integration tests.
