@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   android-build:
-    name: Build patched Android app
+    name: Build original SONORA UI with engine client
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -21,17 +21,27 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Extract original Android project
+      - name: Extract original Android project and preserve its UI
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q SONORA_Android.zip -d "$RUNNER_TEMP/zorng"
-          PROJECT="$RUNNER_TEMP/zorng/SONORA_Android"
+          unzip -q SONORA_Android.zip -d "$RUNNER_TEMP/sonora"
+          PROJECT="$RUNNER_TEMP/sonora/SONORA_Android"
           PACKAGE="$PROJECT/app/src/main/java/com/sonora/studio"
-          mkdir -p "$PACKAGE"
-          cp android-integration/patches/MainActivity.java "$PACKAGE/MainActivity.java"
+          ORIGINAL_ACTIVITY="$PACKAGE/MainActivity.java"
+
+          test -s "$ORIGINAL_ACTIVITY"
+          ORIGINAL_ACTIVITY_SHA="$(sha256sum "$ORIGINAL_ACTIVITY" | cut -d' ' -f1)"
+          echo "Original MainActivity SHA256: $ORIGINAL_ACTIVITY_SHA"
+
+          # Add only the API helper. Never replace the original MainActivity or its layouts.
           cp android-integration/MusicApiClient.java "$PACKAGE/MusicApiClient.java"
-          sed -i 's/android:label="[^"]*"/android:label="SONORA AI Studio"/' "$PROJECT/app/src/main/AndroidManifest.xml"
+
+          test "$(sha256sum "$ORIGINAL_ACTIVITY" | cut -d' ' -f1)" = "$ORIGINAL_ACTIVITY_SHA"
+          echo "PASS: original MainActivity.java is unchanged."
+          grep -q 'MainActivity' "$PROJECT/app/src/main/AndroidManifest.xml"
+          echo "PASS: original launcher activity remains declared."
+
           echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
           echo "=== ROOT BUILD ==="
           sed -n '1,200p' "$PROJECT/build.gradle"
@@ -59,7 +69,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: sonora-ai-studio-music-engine-debug
+          name: sonora-ai-studio-original-ui-debug
           path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
