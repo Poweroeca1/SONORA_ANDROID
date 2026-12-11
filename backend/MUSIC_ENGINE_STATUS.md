@@ -1,8 +1,8 @@
-# ZORNG AI STUDIO — Music Engine integration status
+# SONORA AI Studio — Music Engine integration status
 
 ## Implemented in this branch
 
-- Backend API branding changed to ZORNG AI STUDIO.
+- Backend API branding changed to SONORA AI Studio.
 - Added request-validation tests for the health endpoint and invalid generation requests.
 - Added a GitHub Actions workflow for backend API validation tests; the run completed successfully.
 - Added an Android integration patch that connects the music-generation button to the API client.
