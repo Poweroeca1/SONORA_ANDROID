@@ -1,28 +1,24 @@
 # Android Music Engine integration
 
-The original Android project is stored in `SONORA_Android.zip`. Its source has been inspected directly from the repository. The integration patch is kept in this directory and the Android CI workflow overlays it onto the extracted project before building.
+The original Android project is stored in `SONORA_Android.zip`. The build workflow extracts that project and preserves its existing `MainActivity.java`, layouts, navigation, and manifest declarations.
 
-## Implemented in the integration patch
+## Current safe integration state
 
-- Replaces the old placeholder music-generation notice with a real API call through `MusicApiClient`.
-- Adds a configurable HTTPS backend URL field; no server URL or secret is hard-coded into the APK.
-- Adds 15- and 30-second generation choices, matching the current backend prototype limit.
-- Sends the prompt and selected genre to `POST /api/music/generate`.
-- Validates the returned WAV response in the API client.
-- Saves generated WAV audio to the Android music library on Android 10+, or app-specific Music storage on Android 8–9.
-- Adds in-app playback for generated or selected audio.
-- Adds a local SONORA song library that lists generated WAV files and plays a selected track.
-- Updates the visible app branding to SONORA AI Studio in the build overlay.
+- The workflow adds `MusicApiClient.java` as a helper class.
+- It does **not** overwrite the original `MainActivity.java`.
+- Before building, CI records the original activity's SHA-256 and verifies it is unchanged after adding the helper.
+- CI also checks that the original launcher activity remains declared in the manifest.
+- The API client requires an HTTPS backend URL and does not embed provider secrets in the APK.
 
-## Build and verification
+## Not yet connected to the original interface
 
-The workflow `.github/workflows/android-music-engine-build.yml` extracts the original project, overlays `patches/MainActivity.java` and `MusicApiClient.java`, updates the app label, and builds a debug APK.
+The previous integration attempt replaced the original activity with a standalone prototype screen. That was incorrect and has been removed from the build workflow. The helper is now staged without a user-facing entry point. The next integration step must add a Music Engine entry to the original SONORA navigation without replacing its existing screens; this requires a verified edit to the original UI source.
 
-A successful CI build and a physical-device generation test are still required before calling the Android integration complete.
+## Current engine limits
 
-## Current limitations
-
-- The backend has not yet been deployed to a public HTTPS host, so the app's server URL field must be configured after deployment.
-- The prototype generates at most 30 seconds per request.
+- Backend deployment to a public HTTPS host is not complete.
+- The prototype supports at most 30 seconds per request.
 - The default MusicGen model has non-commercial licensing restrictions; resolve licensing or choose a commercially suitable model before monetization.
-- Video generation, voice generation, and lip sync remain out of scope until Music Engine is verified.
+- Video generation, voice generation, and lip sync are not yet integrated or verified.
+
+A successful Android CI build proves compilation and preservation checks only. It does not prove that remote music generation works on a physical device.
