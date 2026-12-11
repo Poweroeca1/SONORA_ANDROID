@@ -7,13 +7,13 @@
 - Added a GitHub Actions workflow for backend API validation tests; the run completed successfully.
 - Added an Android integration patch that connects the music-generation button to the API client.
 - Added a configurable HTTPS backend URL field and 15/30-second generation choices.
-- Added WAV file saving and playback in the Android app integration patch.
+- Added WAV file saving, playback, and a local saved-track library in the Android app integration patch.
 - Added an Android CI workflow that extracts the original `SONORA_Android.zip`, overlays the patch, and attempts a debug APK build.
 - The API contract remains `GET /health` and `POST /api/music/generate`.
 
 ## Not complete yet
 
-- The Android debug APK build has not yet passed; the current CI run is still being worked through because of Android SDK setup issues.
+- A previous Android build passed; a later run failed while Maven Central returned HTTP 429 (rate limiting) during dependency resolution. The latest SONORA-branded build is running.
 - No public HTTPS backend has been deployed.
 - No real model inference has been run or verified.
 - The current MusicGen prototype is limited to 30 seconds per request.
