@@ -10,6 +10,7 @@ def test_health_reports_music_service_and_duration_limit():
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
+    assert body["service"] == "SONORA AI Studio API"
     assert body["max_generation_seconds"] <= 30
 
 
