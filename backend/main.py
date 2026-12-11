@@ -13,8 +13,6 @@ from typing import Any
 from urllib.parse import urljoin
 
 import httpx
-import numpy as np
-import torch
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
@@ -88,6 +86,8 @@ def get_model():
     with _model_lock:
         if _model is None:
             try:
+                import torch
+
                 device = "cuda" if torch.cuda.is_available() else "cpu"
                 from transformers import AutoProcessor, MusicgenForConditionalGeneration
 
@@ -113,7 +113,7 @@ def health():
         "max_song_seconds": MAX_SONG_SECONDS,
         "music_provider": os.getenv("SONORA_MUSIC_PROVIDER", "not_configured"),
         "ace_step_configured": ace_step_configured(),
-        "device": "cuda" if torch.cuda.is_available() else "cpu",
+        "device": "remote" if ace_step_configured() else "uninitialized",
     }
 
 
@@ -297,6 +297,10 @@ def generate_music(request: MusicRequest):
         + ("Instrumental, no vocals." if request.instrumental else "Vocals may be included.")
     )
     try:
+        import numpy as np
+        import torch
+        from scipy.io.wavfile import write as write_wav
+
         processor, model = get_model()
         inputs = processor(text=[prompt], padding=True, return_tensors="pt")
         device = next(model.parameters()).device
