@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        TextView brand = text("ZORNG AI STUDIO", 28, true, 0xFFCD8BFF);
+        TextView brand = text("SONORA AI Studio", 28, true, 0xFFCD8BFF);
         root.addView(brand);
         root.addView(text("AI MUSIC  ×  MUSIC VIDEO STUDIO", 12, true, 0xFFB4B1C8));
         root.addView(text("Készíts zenét és hozzá klipet egy alkalmazásban.", 15, false, 0xFFECEAF6));
@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
 
     private Uri saveGeneratedAudio(byte[] audio) throws Exception {
         String baseName = titleInput.getText().toString().trim();
-        if (baseName.isEmpty()) baseName = "ZORNG-generated";
+        if (baseName.isEmpty()) baseName = "SONORA-generated";
         baseName = baseName.replaceAll("[^A-Za-z0-9._-]", "_");
         String fileName = baseName + "-" + System.currentTimeMillis() + ".wav";
 
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
             ContentValues values = new ContentValues();
             values.put(MediaStore.Audio.Media.DISPLAY_NAME, fileName);
             values.put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav");
-            values.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/ZORNG AI Studio");
+            values.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/SONORA AI Studio");
             values.put(MediaStore.Audio.Media.IS_PENDING, 1);
             Uri uri = getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
             if (uri == null) throw new IllegalStateException("A MediaStore nem tudta létrehozni a hangfájlt.");
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
             return uri;
         }
 
-        File musicDir = new File(getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ZORNG AI Studio");
+        File musicDir = new File(getExternalFilesDir(Environment.DIRECTORY_MUSIC), "SONORA AI Studio");
         if (!musicDir.exists() && !musicDir.mkdirs()) throw new IllegalStateException("A zene mappa nem hozható létre.");
         File file = new File(musicDir, fileName);
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(audio); }
@@ -318,7 +318,7 @@ public class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle("Music Engine").setMessage(message).setPositiveButton("Értem",null).show();
     }
     private void buildProjectSummary() {
-        String summary="ZORNG AI STUDIO klipprojekt\nDal: "+
+        String summary="SONORA AI Studio klipprojekt\nDal: "+
             (titleInput.getText().toString().trim().isEmpty()?"Névtelen dal":titleInput.getText())+
             "\nMűfaj: "+genreSpinner.getSelectedItem()+"\nVideóstílus: "+styleSpinner.getSelectedItem()+
             "\nKépek: "+imageUris.size()+"\nMaximális hossz: "+chosenLength+
