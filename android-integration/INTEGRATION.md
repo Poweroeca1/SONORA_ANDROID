@@ -11,6 +11,7 @@ The original Android project is stored in `SONORA_Android.zip`. Its source has b
 - Validates the returned WAV response in the API client.
 - Saves generated WAV audio to the Android music library on Android 10+, or app-specific Music storage on Android 8–9.
 - Adds in-app playback for generated or selected audio.
+- Adds a local SONORA song library that lists generated WAV files and plays a selected track.
 - Updates the visible app branding to SONORA AI Studio in the build overlay.
 
 ## Build and verification
