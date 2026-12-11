@@ -1,0 +1,47 @@
+name: Inspect bundled Android source
+
+on:
+  push:
+    branches:
+      - "feature/zorng-music-engine-integration"
+    paths:
+      - ".github/workflows/inspect-android-source.yml"
+      - "SONORA_Android.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect Android source
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q SONORA_Android.zip -d /tmp/sonora-source
+          echo "=== SOURCE TREE ==="
+          find /tmp/sonora-source -maxdepth 8 -type f | sort | head -250
+          echo "=== MAIN ACTIVITY ==="
+          ACTIVITY="$(find /tmp/sonora-source -name MainActivity.java -o -name MainActivity.kt | head -1)"
+          if [ -z "$ACTIVITY" ]; then
+            echo "MainActivity source not found"
+            exit 1
+          fi
+          echo "PATH=$ACTIVITY"
+          sed -n '1,360p' "$ACTIVITY"
+          echo "=== MANIFEST ==="
+          MANIFEST="$(find /tmp/sonora-source -path '*/src/main/AndroidManifest.xml' | head -1)"
+          if [ -n "$MANIFEST" ]; then sed -n '1,240p' "$MANIFEST"; fi
+          echo "=== GRADLE FILES ==="
+          find /tmp/sonora-source -maxdepth 5 \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -type f -print
+          echo "=== JAVA/KOTLIN SOURCE FILES ==="
+          find /tmp/sonora-source -type f \( -name '*.java' -o -name '*.kt' \) | sort | head -250
+      - name: Upload extracted Android project for source-level integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonora-android-source-inspection
+          path: /tmp/sonora-source/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,95 @@
+name: Android Music Engine integration build
+
+on:
+  push:
+    branches:
+      - "feature/zorng-music-engine-integration"
+    paths:
+      - "android-integration/**"
+      - ".github/workflows/android-music-engine-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Build SONORA Android app with full-song integration
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Extract original Android project and apply targeted music integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q SONORA_Android.zip -d "$RUNNER_TEMP/sonora"
+          PROJECT="$RUNNER_TEMP/sonora/SONORA_Android"
+          PACKAGE="$PROJECT/app/src/main/java/com/sonora/studio"
+          ORIGINAL_ACTIVITY="$PACKAGE/MainActivity.java"
+          PATCHED_ACTIVITY="android-integration/patches/MainActivity.java"
+
+          test -s "$ORIGINAL_ACTIVITY"
+          test -s "$PATCHED_ACTIVITY"
+          test -s android-integration/MusicJobApiClient.java
+          cp "$ORIGINAL_ACTIVITY" "$RUNNER_TEMP/MainActivity.original.java"
+
+          # Apply the reviewed patch, retaining the existing music/video sections and adding
+          # the full-song job flow. Copy the async client into the actual Android package.
+          cp "$PATCHED_ACTIVITY" "$ORIGINAL_ACTIVITY"
+          cp android-integration/MusicJobApiClient.java "$PACKAGE/MusicJobApiClient.java"
+          cp android-integration/MusicApiClient.java "$PACKAGE/MusicApiClient.java"
+
+          grep -q 'TELJES DAL GENERÁLÁSA' "$ORIGINAL_ACTIVITY"
+          grep -q 'ANIMÁLT VIDEÓ' "$ORIGINAL_ACTIVITY"
+          grep -q 'KLIP PROJEKT ELŐKÉSZÍTÉSE' "$ORIGINAL_ACTIVITY"
+          grep -q 'MusicJobApiClient' "$ORIGINAL_ACTIVITY"
+          grep -q 'MainActivity' "$PROJECT/app/src/main/AndroidManifest.xml"
+          echo "PASS: full-song generation is wired while existing video/project controls remain."
+
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          echo "=== ROOT BUILD ==="
+          sed -n '1,200p' "$PROJECT/build.gradle"
+          echo "=== SETTINGS ==="
+          sed -n '1,160p' "$PROJECT/settings.gradle"
+          echo "=== APP BUILD ==="
+          sed -n '1,200p' "$PROJECT/app/build.gradle"
+      - name: Package integrated Android source for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sonora"
+          zip -qr "$RUNNER_TEMP/sonora-android-integrated-source.zip" SONORA_Android
+      - name: Upload integrated Android source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonora-android-integrated-source
+          path: ${{ runner.temp }}/sonora-android-integrated-source.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - name: Install compile SDK and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle -p "$PROJECT" :app:assembleDebug --no-daemon --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonora-ai-studio-full-song-debug
+          path: ${{ env.PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
