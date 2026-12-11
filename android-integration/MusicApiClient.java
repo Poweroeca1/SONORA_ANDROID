@@ -15,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Minimal Android client for the ZORNG AI STUDIO Music Engine.
+ * Minimal Android client for the SONORA AI Studio Music Engine.
  *
  * Configure baseUrl with a deployed HTTPS backend, e.g. https://api.example.com.
  * Never embed private provider/API keys in the APK.
