@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - "feature/zorng-music-engine-integration"
+      - "hardening/sonora-backend-v1"
     paths:
       - "backend/**"
       - ".github/workflows/music-engine-backend.yml"
