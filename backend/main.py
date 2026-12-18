@@ -13,11 +13,12 @@ from typing import Any
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from engine_catalog import get_engine_catalog
+from auth_store import optional_user
 
 APP_NAME = "SONORA AI Studio API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
@@ -155,7 +156,7 @@ def list_engines():
 
 
 @app.post("/api/music/jobs", status_code=202)
-def create_music_job(request: MusicJobRequest):
+def create_music_job(request: MusicJobRequest, user: dict[str, Any] | None = Depends(optional_user)):
     if not ace_step_configured():
         raise HTTPException(
             status_code=503,
@@ -231,7 +232,7 @@ def _parse_ace_result(raw_result: Any) -> dict[str, Any]:
 
 
 @app.get("/api/music/jobs/{job_id}")
-def get_music_job(job_id: str):
+def get_music_job(job_id: str, user: dict[str, Any] | None = Depends(optional_user)):
     job = _jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Music job not found")
@@ -297,7 +298,7 @@ def get_music_job(job_id: str):
 
 
 @app.get("/api/music/jobs/{job_id}/audio")
-def download_music_job_audio(job_id: str):
+def download_music_job_audio(job_id: str, user: dict[str, Any] | None = Depends(optional_user)):
     job = _jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Music job not found")
