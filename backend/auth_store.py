@@ -99,3 +99,9 @@ def persistence_configured() -> bool:
     return all(os.getenv(key, "").strip() for key in (
         "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"
     ))
+
+
+def optional_user(authorization: str | None = Header(default=None)) -> dict[str, Any] | None:
+    if not auth_required():
+        return None
+    return require_user(authorization)
