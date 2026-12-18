@@ -19,6 +19,12 @@ Run ACE-Step 1.5 separately on a GPU-capable server. Configure the SONORA backen
 
 Keep provider keys on the backend. Do not embed them in the Android app.
 
+## Supabase Auth
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the backend, then set `SONORA_AUTH_REQUIRED=true` to require a valid Supabase access token on full-song job create/status/audio endpoints. The API validates the token against Supabase Auth. Keep this flag disabled until the Android client signs in and sends its user's bearer access token.
+
+The backend helper also provides a server-side PostgREST repository using `SUPABASE_SERVICE_ROLE_KEY`. It is intentionally not activated for job persistence until the migration is applied and the deployment is configured; the in-memory job store remains the active fallback otherwise.
+
 ## Supabase foundation
 
 The repository includes supabase/migrations/202612180001_sonora_core.sql. It creates private-by-default user-owned project, track, version, job, asset, and usage tables with RLS. The migration is committed but has not been applied to a live Supabase project. Backend authentication and durable job-store wiring remain follow-up integration work.
