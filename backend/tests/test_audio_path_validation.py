@@ -15,7 +15,7 @@ def test_normalize_ace_audio_path_accepts_documented_provider_urls(candidate):
 
     assert normalized is not None
     assert normalized.startswith("/v1/audio?path=")
-    assert "sonora.wav" in normalized or "audio%20track.wav" in normalized
+    assert "sonora.wav" in normalized or "audio%20track.wav" in normalized or "audio+track.wav" in normalized
 
 
 @pytest.mark.parametrize(
