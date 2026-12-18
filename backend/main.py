@@ -10,7 +10,7 @@ import os
 import threading
 import uuid
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -67,6 +67,36 @@ def ace_step_headers() -> dict[str, str]:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     return headers
+
+
+def normalize_ace_audio_path(candidate: str) -> str | None:
+    """Accept only ACE-Step's documented relative audio URL and normalize it.
+
+    The provider returns paths such as /v1/audio?path=%2Ftmp%2Ftrack.wav.
+    Never follow an absolute URL, alternate endpoint, or extra query parameter.
+    """
+    if not isinstance(candidate, str) or any(ord(char) < 32 for char in candidate):
+        return None
+    try:
+        parsed = urlsplit(candidate)
+        query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+    except ValueError:
+        return None
+
+    if parsed.scheme or parsed.netloc or parsed.fragment or parsed.path != "/v1/audio":
+        return None
+    if set(query) != {"path"} or len(query["path"]) != 1:
+        return None
+
+    audio_path = query["path"][0]
+    if not audio_path.startswith("/") or "\\\\" in audio_path:
+        return None
+    if any(part in {".", ".."} for part in audio_path.split("/")):
+        return None
+    if any(ord(char) < 32 for char in audio_path):
+        return None
+
+    return "/v1/audio?" + urlencode({"path": audio_path})
 
 
 def unwrap_ace_response(response: httpx.Response) -> Any:
@@ -222,8 +252,8 @@ def get_music_job(job_id: str):
                     result = _parse_ace_result(item.get("result"))
                 except (TypeError, ValueError, json.JSONDecodeError):
                     result = {}
-                audio_path = result.get("file", "")
-                if not isinstance(audio_path, str) or not audio_path.startswith("/v1/audio?path="):
+                audio_path = normalize_ace_audio_path(result.get("file", ""))
+                if audio_path is None:
                     job["status"] = "failed"
                     job["error"] = "ACE-Step completed without a valid audio file path"
                 else:
