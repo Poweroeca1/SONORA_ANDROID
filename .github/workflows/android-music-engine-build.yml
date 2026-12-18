@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/zorng-music-engine-integration"
+      - "hardening/sonora-backend-v1"
     paths:
       - "android-integration/**"
       - ".github/workflows/android-music-engine-build.yml"
