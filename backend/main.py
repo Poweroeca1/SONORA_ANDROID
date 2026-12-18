@@ -17,6 +17,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from engine_catalog import get_engine_catalog
+
 APP_NAME = "SONORA AI Studio API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
 MAX_SECONDS = int(os.getenv("SONORA_MAX_GENERATION_SECONDS", "30"))
@@ -144,6 +146,12 @@ def health():
         "ace_step_configured": ace_step_configured(),
         "device": "remote" if ace_step_configured() else "uninitialized",
     }
+
+
+@app.get("/api/engines")
+def list_engines():
+    """Return an honest capability and configuration inventory for the app."""
+    return {"engines": get_engine_catalog(os.environ)}
 
 
 @app.post("/api/music/jobs", status_code=202)
