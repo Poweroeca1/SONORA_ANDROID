@@ -36,3 +36,12 @@ def test_generation_rejects_duration_below_one_second():
         json={"prompt": "dark energetic trap beat", "duration_seconds": 0},
     )
     assert response.status_code == 422
+
+
+def test_engine_catalog_endpoint_reports_integration_state():
+    response = client.get("/api/engines")
+    assert response.status_code == 200
+    engines = {item["id"]: item for item in response.json()["engines"]}
+    assert engines["music_full_song"]["status"] in {"configured", "not_configured"}
+    assert engines["video_generation"]["ready"] is False
+    assert engines["library_storage"]["ready"] is False
