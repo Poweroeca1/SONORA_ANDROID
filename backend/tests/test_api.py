@@ -45,3 +45,12 @@ def test_engine_catalog_endpoint_reports_integration_state():
     assert engines["music_full_song"]["status"] in {"configured", "not_configured"}
     assert engines["video_generation"]["ready"] is False
     assert engines["library_storage"]["ready"] is False
+
+
+def test_full_song_job_endpoint_requires_supabase_session_when_auth_enabled(monkeypatch):
+    monkeypatch.setenv("SONORA_AUTH_REQUIRED", "true")
+    response = client.post(
+        "/api/music/jobs",
+        json={"prompt": "dark Hungarian trap beat"},
+    )
+    assert response.status_code == 401
