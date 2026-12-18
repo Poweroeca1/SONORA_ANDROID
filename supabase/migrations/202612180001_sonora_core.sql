@@ -109,19 +109,19 @@ create policy "Users manage their own projects" on public.sonora_projects
 create policy "Users manage their own tracks" on public.sonora_tracks
   for all to authenticated using ((select auth.uid()) = user_id) with check (
     (select auth.uid()) = user_id and exists (
-      select 1 from public.sonora_projects p where p.id = project_id and p.user_id = auth.uid()
+      select 1 from public.sonora_projects p where p.id = project_id and p.user_id = (select auth.uid())
     )
   );
 create policy "Users manage their own track versions" on public.sonora_track_versions
-  for all using (auth.uid() = user_id) with check (
-    auth.uid() = user_id and exists (
-      select 1 from public.sonora_tracks t where t.id = track_id and t.user_id = auth.uid()
+  for all to authenticated using ((select auth.uid()) = user_id) with check (
+    (select auth.uid()) = user_id and exists (
+      select 1 from public.sonora_tracks t where t.id = track_id and t.user_id = (select auth.uid())
     )
   );
-create policy "Users view and create their own generation jobs" on public.sonora_generation_jobs
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users manage their own generation jobs" on public.sonora_generation_jobs
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users manage their own assets" on public.sonora_assets
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users view their own usage ledger" on public.sonora_usage_ledger
   for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Service role writes usage ledger" on public.sonora_usage_ledger
