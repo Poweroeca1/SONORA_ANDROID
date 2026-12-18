@@ -1,44 +1,29 @@
 # SONORA AI Studio
 
-SONORA is a native Android music and lyric-video studio. The planned experience includes:
-- Music prompt composer with server-side generation
-- Local audio/image import and saved projects
-- Lyric-video timeline with text overlays and scene ordering
-- Video export capped at 300 seconds (5 minutes)
-- Multilingual interface and a dark, premium music-studio design
+SONORA is a native Android music and lyric-video studio. The original Android project is preserved in SONORA_Android.zip and integrated through the maintained Android patch in android-integration/.
 
-## Current status (honest)
+## Current implementation
 
-- The original native Android project is packaged in `SONORA_Android.zip`.
-- A FastAPI music-backend prototype is in `backend/`. It exposes `GET /health` and `POST /api/music/generate`, using Hugging Face Transformers MusicGen by default.
-- An Android Music Engine integration patch is present in `android-integration/`; it sends generation requests to a configurable HTTPS API, saves WAV files, and lists saved tracks. The patch still needs a successful current build and physical-device verification. No public backend has been deployed or end-to-end tested.
-- The backend currently generates short clips (up to 30 seconds per request); it does not yet create a complete five-minute song or video.
-- A server with sufficient memory is required; a GPU is strongly recommended. Free hosting may sleep or lack the required resources.
+- Native Android full-song generation flow is integrated with the backend job API; CI compiles the patched Android project and publishes a debug APK artifact.
+- FastAPI backend exposes health, a studio engine capability catalog, legacy short-clip MusicGen, and asynchronous ACE-Step full-song generation.
+- ACE-Step result audio paths are validated before use.
+- Supabase migration foundation defines projects, tracks, track versions, generation jobs, assets, usage ledger, and owner-scoped RLS policies.
+- The backend tests and Android build run on the hardening branch.
 
-## Backend prototype
+## Engine availability
 
-See [backend/README.md](backend/README.md). On a suitable server:
+See docs/ENGINE_INTEGRATION_MATRIX.md for the honest status of every planned engine. ACE-Step full-song generation still requires a separately deployed GPU server. Video generation, lyric-video rendering, stem separation, mastering, voice profiles, and persistent library runtime integration are not yet operational.
 
-```bash
-cd backend
-python -m venv .venv
-# Activate the environment, then:
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
+## Build and verification
 
-Check `/health` and `/docs` on the server before connecting Android. Do not put API keys in the APK or commit secrets to GitHub.
+Backend: from backend/, install requirements.txt and run python -m pytest -q.
 
-## Model and licensing
+Android: GitHub Actions workflow android-music-engine-build.yml extracts the original project, applies the integration patch, runs Gradle assembleDebug, and uploads an APK artifact.
 
-The default model is `facebook/musicgen-small`. Its model-card and CC-BY-NC terms must be reviewed before commercial use. Check the exact license of any model before distributing or monetizing SONORA. Suno and Renderforest are proprietary services; this project does not include their private APIs.
+A successful CI build proves compilation and source integration. It does not prove a live AI provider run or physical-device behavior.
 
-## Next milestones
+## Security and licensing
 
-1. Verify backend dependency installation and the health endpoint on an actual host.
-2. Pass the current Android integration build and verify the app on a physical Android device.
-3. Deploy the API behind HTTPS and verify a real WAV generation response.
-4. Build the lyric-video timeline and export flow, enforcing a 300-second maximum.
-5. Test the complete flow on a physical Android device before calling it complete.
+Provider credentials and Supabase service-role/secret keys belong only in server-side environment variables. Never embed them in the APK or commit them to GitHub. The Supabase publishable key is intended for client-side use with Supabase Auth and RLS.
 
-SONORA can be open source, but hosted inference has real compute costs. Unlimited cloud generation cannot be promised for free.
+Review each model checkpoint, dependency, dataset, and generated-content license before monetization. The legacy MusicGen checkpoint is CC-BY-NC and is not the commercial full-song engine.
