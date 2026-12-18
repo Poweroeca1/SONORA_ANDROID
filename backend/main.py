@@ -89,7 +89,7 @@ def normalize_ace_audio_path(candidate: str) -> str | None:
         return None
 
     audio_path = query["path"][0]
-    if not audio_path.startswith("/") or "\\\\" in audio_path:
+    if not audio_path.startswith("/") or chr(92) in audio_path:
         return None
     if any(part in {".", ".."} for part in audio_path.split("/")):
         return None
