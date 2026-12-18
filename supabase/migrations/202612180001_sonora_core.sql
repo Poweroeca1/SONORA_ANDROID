@@ -105,10 +105,10 @@ alter table public.sonora_assets enable row level security;
 alter table public.sonora_usage_ledger enable row level security;
 
 create policy "Users manage their own projects" on public.sonora_projects
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Users manage their own tracks" on public.sonora_tracks
-  for all using (auth.uid() = user_id) with check (
-    auth.uid() = user_id and exists (
+  for all to authenticated using ((select auth.uid()) = user_id) with check (
+    (select auth.uid()) = user_id and exists (
       select 1 from public.sonora_projects p where p.id = project_id and p.user_id = auth.uid()
     )
   );
@@ -123,6 +123,15 @@ create policy "Users view and create their own generation jobs" on public.sonora
 create policy "Users manage their own assets" on public.sonora_assets
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Users view their own usage ledger" on public.sonora_usage_ledger
-  for select using (auth.uid() = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Service role writes usage ledger" on public.sonora_usage_ledger
-  for insert with check (auth.role() = 'service_role');
+  for insert to service_role with check (true);
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.sonora_projects to authenticated;
+grant select, insert, update, delete on public.sonora_tracks to authenticated;
+grant select, insert, update, delete on public.sonora_track_versions to authenticated;
+grant select, insert, update, delete on public.sonora_generation_jobs to authenticated;
+grant select, insert, update, delete on public.sonora_assets to authenticated;
+grant select on public.sonora_usage_ledger to authenticated;
+grant insert on public.sonora_usage_ledger to service_role;
