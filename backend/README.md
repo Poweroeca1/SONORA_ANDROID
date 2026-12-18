@@ -1,66 +1,42 @@
 # SONORA AI Studio — music backend
 
-The backend now has two separate generation paths:
+## API
 
-- `GET /health` — reports API status, selected provider, and whether ACE-Step is configured.
-- `POST /api/music/jobs` — creates a full-song generation job through an ACE-Step 1.5 server.
-- `GET /api/music/jobs/{job_id}` — polls job status and returns result metadata when complete.
-- `GET /api/music/jobs/{job_id}/audio` — securely proxies the completed audio file from the configured ACE-Step server.
-- `POST /api/music/generate` — retained legacy MusicGen short-clip prototype (maximum 30 seconds).
+- GET /health — backend and provider configuration status.
+- GET /api/engines — capability inventory; distinguishes configured, prototype, and not-integrated engines.
+- POST /api/music/jobs — creates an asynchronous ACE-Step 1.5 full-song job (10–300 seconds).
+- GET /api/music/jobs/{job_id} — polls job status.
+- GET /api/music/jobs/{job_id}/audio — proxies the completed WAV.
+- POST /api/music/generate — legacy MusicGen short-clip prototype (1–30 seconds).
 
-## ACE-Step 1.5 provider setup
+## ACE-Step setup
 
-Run ACE-Step 1.5 on a separate GPU-capable server using its official installation and API instructions:
-https://github.com/ACE-Music/ACE-Step-1.5
+Run ACE-Step 1.5 separately on a GPU-capable server. Configure the SONORA backend with:
 
-The ACE-Step API uses `POST /release_task`, `POST /query_result`, and `GET /v1/audio`. SONORA wraps that asynchronous provider API in its own job endpoints.
+- SONORA_MUSIC_PROVIDER=ace_step
+- SONORA_ACE_STEP_URL=https://your-ace-step-host
+- SONORA_ACE_STEP_API_KEY only if the provider requires authentication
 
-Configure the SONORA backend process with:
+Keep provider keys on the backend. Do not embed them in the Android app.
 
-```bash
-export SONORA_MUSIC_PROVIDER=ace_step
-export SONORA_ACE_STEP_URL=https://your-ace-step-host.example
-export SONORA_ACE_STEP_API_KEY=your-server-api-key
-```
+## Supabase Auth
 
-The API key is optional only when the ACE-Step server has authentication disabled. Keep it on the backend; never place it in the Android app or commit it to GitHub. Put the backend behind HTTPS before connecting a mobile client.
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the backend, then set `SONORA_AUTH_REQUIRED=true` to require a valid Supabase access token on full-song job create/status/audio endpoints. The API validates the token against Supabase Auth. Keep this flag disabled until the Android client signs in and sends its user's bearer access token.
 
-Example full-song request:
+The backend helper also provides a server-side PostgREST repository using `SUPABASE_SERVICE_ROLE_KEY`. It is intentionally not activated for job persistence until the migration is applied and the deployment is configured; the in-memory job store remains the active fallback otherwise.
 
-```json
-{
-  "prompt": "Hungarian trap with an aggressive reggaeton chorus",
-  "lyrics": "[Verse 1]\\n...",
-  "duration_seconds": 180,
-  "vocal_language": "hu",
-  "bpm": 100,
-  "instrumental": false
-}
-```
+## Supabase foundation
 
-The allowed SONORA job duration is 10–300 seconds. ACE-Step's documented API supports 10–600 seconds, but SONORA intentionally enforces the app's five-minute product limit. The request returns HTTP 202 and a job ID; poll the returned status URL until the status is `succeeded` or `failed`.
+The repository includes supabase/migrations/202612180001_sonora_core.sql. It creates private-by-default user-owned project, track, version, job, asset, and usage tables with RLS. The migration is committed but has not been applied to a live Supabase project. Backend authentication and durable job-store wiring remain follow-up integration work.
 
-## Legacy MusicGen prototype
+## Current limitations
 
-`POST /api/music/generate` remains available for compatibility, but it is a separate 1–30 second prototype. Its default `facebook/musicgen-small` weights are CC-BY-NC and must not be used for commercial generation without resolving the applicable license.
+- Job records still live in process memory until the Supabase repository adapter is connected.
+- No live ACE-Step GPU server has been provisioned or connected.
+- Video generation, lyric-video rendering, stem separation, mastering, voice profiles, and cloud library runtime are not yet operational.
+- The MusicGen prototype requires optional heavy dependencies and its default checkpoint is CC-BY-NC.
 
-## Current implementation limits
+Run tests from this directory:
 
-- Job records are currently held in process memory. A backend restart loses in-flight and completed job metadata; persistent database/storage is a required next step before production.
-- The ACE-Step model itself is not bundled or hosted by this repository. A separately provisioned ACE-Step server with model weights and sufficient GPU resources is required.
-- The provider adapter and API tests do not prove that a live ACE-Step model has generated an audio file. A real server-to-server inference test is still outstanding.
-- The Android UI is not yet wired to these full-song job endpoints.
-- The project code's MIT license does not automatically override model-weight, dataset, dependency, or generated-content terms. Review the exact model checkpoint and dependency licenses before monetizing output.
-
-## Local development
-
-```bash
-cd backend
-python -m venv .venv
-# Activate the environment, then:
-pip install -r requirements.txt
-python -m pytest -q
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-Open `/docs` on the server for the interactive API reference. GPU-backed inference is performed by the separate ACE-Step service, not by this lightweight SONORA API process.
+    pip install -r requirements.txt
+    python -m pytest -q

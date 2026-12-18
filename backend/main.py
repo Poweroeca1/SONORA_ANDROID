@@ -10,12 +10,15 @@ import os
 import threading
 import uuid
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
+
+from engine_catalog import get_engine_catalog
+from auth_store import optional_user
 
 APP_NAME = "SONORA AI Studio API"
 MODEL_ID = os.getenv("SONORA_MUSIC_MODEL", "facebook/musicgen-small")
@@ -69,6 +72,36 @@ def ace_step_headers() -> dict[str, str]:
     return headers
 
 
+def normalize_ace_audio_path(candidate: str) -> str | None:
+    """Accept only ACE-Step's documented relative audio URL and normalize it.
+
+    The provider returns paths such as /v1/audio?path=%2Ftmp%2Ftrack.wav.
+    Never follow an absolute URL, alternate endpoint, or extra query parameter.
+    """
+    if not isinstance(candidate, str) or any(ord(char) < 32 for char in candidate):
+        return None
+    try:
+        parsed = urlsplit(candidate)
+        query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+    except ValueError:
+        return None
+
+    if parsed.scheme or parsed.netloc or parsed.fragment or parsed.path != "/v1/audio":
+        return None
+    if set(query) != {"path"} or len(query["path"]) != 1:
+        return None
+
+    audio_path = query["path"][0]
+    if not audio_path.startswith("/") or chr(92) in audio_path:
+        return None
+    if any(part in {".", ".."} for part in audio_path.split("/")):
+        return None
+    if any(ord(char) < 32 for char in audio_path):
+        return None
+
+    return "/v1/audio?" + urlencode({"path": audio_path})
+
+
 def unwrap_ace_response(response: httpx.Response) -> Any:
     response.raise_for_status()
     payload = response.json()
@@ -116,8 +149,14 @@ def health():
     }
 
 
+@app.get("/api/engines")
+def list_engines():
+    """Return an honest capability and configuration inventory for the app."""
+    return {"engines": get_engine_catalog(os.environ)}
+
+
 @app.post("/api/music/jobs", status_code=202)
-def create_music_job(request: MusicJobRequest):
+def create_music_job(request: MusicJobRequest, user: dict[str, Any] | None = Depends(optional_user)):
     if not ace_step_configured():
         raise HTTPException(
             status_code=503,
@@ -193,7 +232,7 @@ def _parse_ace_result(raw_result: Any) -> dict[str, Any]:
 
 
 @app.get("/api/music/jobs/{job_id}")
-def get_music_job(job_id: str):
+def get_music_job(job_id: str, user: dict[str, Any] | None = Depends(optional_user)):
     job = _jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Music job not found")
@@ -222,8 +261,8 @@ def get_music_job(job_id: str):
                     result = _parse_ace_result(item.get("result"))
                 except (TypeError, ValueError, json.JSONDecodeError):
                     result = {}
-                audio_path = result.get("file", "")
-                if not isinstance(audio_path, str) or not audio_path.startswith("/v1/audio?path="):
+                audio_path = normalize_ace_audio_path(result.get("file", ""))
+                if audio_path is None:
                     job["status"] = "failed"
                     job["error"] = "ACE-Step completed without a valid audio file path"
                 else:
@@ -259,7 +298,7 @@ def get_music_job(job_id: str):
 
 
 @app.get("/api/music/jobs/{job_id}/audio")
-def download_music_job_audio(job_id: str):
+def download_music_job_audio(job_id: str, user: dict[str, Any] | None = Depends(optional_user)):
     job = _jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Music job not found")
